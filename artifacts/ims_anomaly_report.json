@@ -1,0 +1,10 @@
+{
+  "dataset": "NASA IMS Bearing Dataset",
+  "model": "IsolationForest",
+  "baseline_assumption": "First 147 of 984 chronological snapshots (15%) used as baseline; no ground-truth per-snapshot anomaly labels exist.",
+  "anomalies_flagged_total": 462,
+  "anomalies_flagged_fraction": 0.4695,
+  "baseline_mean_score": -0.1301,
+  "final_10pct_mean_score": 0.1377,
+  "max_anomaly_score": 0.1968
+}

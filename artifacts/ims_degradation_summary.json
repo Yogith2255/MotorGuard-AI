@@ -1,0 +1,12 @@
+{
+  "total_snapshots": 984,
+  "baseline_snapshots": 147,
+  "initial_rdi": 13.92,
+  "baseline_mean_rdi": 5.69,
+  "final_rdi": 100.0,
+  "peak_rdi": 100.0,
+  "first_warning_snapshot": 537,
+  "first_critical_snapshot": 578,
+  "rms_growth_ratio": 5.37,
+  "formula_note": "RDI is a 0-100 relative mathematical trend index based on baseline-normalized RMS (40%), Kurtosis (25%), Spectral Energy (20%), and Anomaly Score (15%). It is NOT a calibrated probability of failure or Remaining Useful Life."
+}

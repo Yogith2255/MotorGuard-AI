@@ -1,0 +1,255 @@
+{
+  "dataset": "CWRU Bearing Data Center (12 kHz Drive-End)",
+  "best_model_name": "RandomForest",
+  "classes": [
+    "Ball",
+    "Inner Race",
+    "Normal",
+    "Outer Race"
+  ],
+  "model_comparisons": [
+    {
+      "model_name": "RandomForest",
+      "accuracy": 0.9171,
+      "precision_macro": 0.9458,
+      "recall_macro": 0.9308,
+      "f1_macro": 0.9294
+    },
+    {
+      "model_name": "SVM_RBF",
+      "accuracy": 0.8545,
+      "precision_macro": 0.9183,
+      "recall_macro": 0.8791,
+      "f1_macro": 0.8764
+    },
+    {
+      "model_name": "XGBoost",
+      "accuracy": 0.9036,
+      "precision_macro": 0.9355,
+      "recall_macro": 0.9195,
+      "f1_macro": 0.9161
+    }
+  ],
+  "confusion_matrix": [
+    [
+      177,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      178,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      59,
+      0
+    ],
+    [
+      49,
+      0,
+      0,
+      128
+    ]
+  ],
+  "classification_report": {
+    "Ball": {
+      "precision": 0.7831858407079646,
+      "recall": 1.0,
+      "f1-score": 0.8784119106699751,
+      "support": 177.0
+    },
+    "Inner Race": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 178.0
+    },
+    "Normal": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 59.0
+    },
+    "Outer Race": {
+      "precision": 1.0,
+      "recall": 0.7231638418079096,
+      "f1-score": 0.839344262295082,
+      "support": 177.0
+    },
+    "accuracy": 0.9170896785109983,
+    "macro avg": {
+      "precision": 0.9457964601769911,
+      "recall": 0.9307909604519774,
+      "f1-score": 0.9294390432412643,
+      "support": 591.0
+    },
+    "weighted avg": {
+      "precision": 0.9350658101612687,
+      "recall": 0.9170896785109983,
+      "f1-score": 0.9154701228677073,
+      "support": 591.0
+    }
+  },
+  "global_feature_importance": [
+    {
+      "feature": "peak_to_peak",
+      "importance": 0.13802
+    },
+    {
+      "feature": "rms",
+      "importance": 0.13018
+    },
+    {
+      "feature": "std_dev",
+      "importance": 0.12811
+    },
+    {
+      "feature": "band_energy_mid",
+      "importance": 0.12743
+    },
+    {
+      "feature": "variance",
+      "importance": 0.11242
+    },
+    {
+      "feature": "spectral_energy",
+      "importance": 0.10788
+    },
+    {
+      "feature": "band_energy_low",
+      "importance": 0.0581
+    },
+    {
+      "feature": "shape_factor",
+      "importance": 0.05123
+    },
+    {
+      "feature": "band_energy_high",
+      "importance": 0.04517
+    },
+    {
+      "feature": "spectral_centroid_hz",
+      "importance": 0.03828
+    },
+    {
+      "feature": "kurtosis",
+      "importance": 0.02332
+    },
+    {
+      "feature": "dominant_freq_hz",
+      "importance": 0.01779
+    },
+    {
+      "feature": "impulse_factor",
+      "importance": 0.01381
+    },
+    {
+      "feature": "crest_factor",
+      "importance": 0.005
+    },
+    {
+      "feature": "skewness",
+      "importance": 0.00326
+    }
+  ],
+  "shap_global_importance": [
+    {
+      "feature": "spectral_energy",
+      "mean_abs_shap": 0.06861
+    },
+    {
+      "feature": "peak_to_peak",
+      "mean_abs_shap": 0.06141
+    },
+    {
+      "feature": "rms",
+      "mean_abs_shap": 0.06119
+    },
+    {
+      "feature": "variance",
+      "mean_abs_shap": 0.05837
+    },
+    {
+      "feature": "std_dev",
+      "mean_abs_shap": 0.05562
+    },
+    {
+      "feature": "band_energy_mid",
+      "mean_abs_shap": 0.03528
+    },
+    {
+      "feature": "band_energy_low",
+      "mean_abs_shap": 0.03274
+    },
+    {
+      "feature": "spectral_centroid_hz",
+      "mean_abs_shap": 0.02137
+    },
+    {
+      "feature": "band_energy_high",
+      "mean_abs_shap": 0.01657
+    },
+    {
+      "feature": "dominant_freq_hz",
+      "mean_abs_shap": 0.00962
+    },
+    {
+      "feature": "shape_factor",
+      "mean_abs_shap": 0.00806
+    },
+    {
+      "feature": "kurtosis",
+      "mean_abs_shap": 0.00606
+    },
+    {
+      "feature": "impulse_factor",
+      "mean_abs_shap": 0.00273
+    },
+    {
+      "feature": "crest_factor",
+      "mean_abs_shap": 0.00085
+    },
+    {
+      "feature": "skewness",
+      "mean_abs_shap": 0.00035
+    }
+  ],
+  "split_summary": {
+    "strategy": "recording_level_load_holdout",
+    "train_loads_hp": [
+      0,
+      1,
+      2
+    ],
+    "test_loads_hp": [
+      3
+    ],
+    "train_recordings": 30,
+    "test_recordings": 10,
+    "train_windows": 1740,
+    "test_windows": 591,
+    "overlap_recordings": 0,
+    "train_class_counts": {
+      "Inner Race": 531,
+      "Ball": 531,
+      "Outer Race": 531,
+      "Normal": 147
+    },
+    "test_class_counts": {
+      "Inner Race": 178,
+      "Ball": 177,
+      "Outer Race": 177,
+      "Normal": 59
+    }
+  },
+  "limitations": [
+    "Trained on controlled CWRU laboratory test-rig recordings (12 kHz drive-end).",
+    "Does not guarantee equivalent accuracy on unseen industrial machines with different bearing geometries or noise floors.",
+    "Outer race faults in this subset are at the 6:00 load-zone position."
+  ]
+}

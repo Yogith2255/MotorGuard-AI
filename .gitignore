@@ -1,0 +1,43 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.local
+
+# Environment & Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Datasets & Databases (never commit raw/large datasets or local SQLite DBs)
+data/raw/
+data/processed/
+*.db
+*.sqlite
+*.sqlite3
+
+# Large generated artifacts (keep small metadata/reports if needed, exclude large binaries/models if desired, or keep trained models? Wait: let's check!)
+# Actually, keeping small trained .joblib models or excluding large ones: let's exclude *.mat, *.zip, *.tar.gz, *.7z, *.rar, *.csv in data/
+*.mat
+*.zip
+*.tar.gz
+*.7z
+*.rar
+
+# Logs & Temp
+*.log
+logs/
+tmp/
+.DS_Store
+Thumbs.db
