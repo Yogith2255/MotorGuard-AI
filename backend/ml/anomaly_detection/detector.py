@@ -210,6 +210,8 @@ def explain_anomaly_prediction(
         )
     feature_shifts.sort(key=lambda d: abs(d["z_score_shift"]), reverse=True)
 
+    # Score > 0.0 corresponds to IsolationForest.predict(X) == -1 (fitted boundary).
+    # Heuristic > 0.12 (above the 0.1068 baseline max on IMS 2nd_test) escalates to CRITICAL.
     if anomaly_score > 0.12:
         severity = "CRITICAL"
     elif is_anomaly or anomaly_score > 0.0:
