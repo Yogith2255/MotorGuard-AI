@@ -3,16 +3,28 @@ import { CheckCircle2, Wrench } from "lucide-react";
 import { apiClient } from "../services/apiClient";
 import type { AlertItem } from "../types/api";
 import { StatusBadge } from "../components/StatusBadge";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  PageHeader,
+  SectionCard,
+} from "../components/ui";
 
 export const MaintenancePage: React.FC = () => {
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
+  const [alertsLoading, setAlertsLoading] = useState(true);
+  const [acknowledgingId, setAcknowledgingId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const loadAlerts = () => {
+    setError(null);
+    setAlertsLoading(true);
     apiClient
       .getAlerts()
       .then(setAlerts)
-      .catch((e: Error) => setError(e.message));
+      .catch((e: Error) => setError(e.message))
+      .finally(() => setAlertsLoading(false));
   };
 
   useEffect(() => {
@@ -20,74 +32,99 @@ export const MaintenancePage: React.FC = () => {
   }, []);
 
   const handleAcknowledge = async (id: number) => {
-    await apiClient.acknowledgeAlert(id);
-    loadAlerts();
+    setError(null);
+    setAcknowledgingId(id);
+    try {
+      await apiClient.acknowledgeAlert(id);
+      loadAlerts();
+    } catch (e) {
+      setError((e as Error).message);
+      setAcknowledgingId(null);
+    }
   };
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-semibold text-slate-900">Maintenance Center</h2>
-        <p className="text-sm text-slate-600">
-          Verified alerts generated from actual ML inference outputs with advisory investigation steps.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Maintenance"
+        title="Maintenance Center"
+        description="Verified alerts generated from actual ML inference outputs with advisory investigation steps."
+      />
 
-      {error && (
-        <div className="p-3 bg-red-50 border border-red-200 rounded text-sm text-red-800">{error}</div>
-      )}
+      {error && <ErrorState error={error} label="Unable to load maintenance alerts" />}
 
-      {alerts.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-md p-6 text-sm text-slate-600">
-          No maintenance alerts have been generated yet. Run fault classification or Historical Data Replay to generate alerts from live model outputs.
-        </div>
+      {alertsLoading ? (
+        <LoadingState label="Loading maintenance alerts..." />
+      ) : alerts.length === 0 ? (
+        <SectionCard title="Maintenance alerts">
+          <EmptyState
+            title="No maintenance alerts"
+            description="Run fault classification or historical replay to generate alerts from live model outputs."
+          />
+        </SectionCard>
       ) : (
         <div className="space-y-4">
           {alerts.map((alert) => (
-            <div
+            <SectionCard
               key={alert.id}
-              className={`bg-white border rounded-md p-5 space-y-3 ${
-                alert.acknowledged ? "border-slate-200 opacity-75" : "border-slate-300"
-              }`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Wrench className="w-4 h-4 text-slate-600" />
-                  <h3 className="text-sm font-semibold text-slate-900">{alert.title}</h3>
+              title={alert.title}
+              description={`Asset ${alert.equipment_id}`}
+              actions={
+                <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge status={alert.severity} />
-                  <span className="text-xs text-slate-500">Asset: {alert.equipment_id}</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="text-xs text-slate-500">
-                    {new Date(alert.created_at).toLocaleString()}
-                  </span>
-                  {!alert.acknowledged ? (
+                  <StatusBadge status={alert.acknowledged ? "NORMAL" : "WARNING"} />
+                  {!alert.acknowledged && (
                     <button
+                      type="button"
                       onClick={() => handleAcknowledge(alert.id)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-slate-800 text-white rounded hover:bg-slate-900"
+                      disabled={acknowledgingId === alert.id}
+                      className="inline-flex items-center gap-2 rounded-lg bg-cyan-400 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-cyan-300 disabled:opacity-50"
                     >
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Acknowledge
+                      <CheckCircle2 className="h-4 w-4" />
+                      {acknowledgingId === alert.id
+                        ? "Acknowledging..."
+                        : "Acknowledge"}
                     </button>
-                  ) : (
-                    <span className="text-xs font-medium text-emerald-700">Acknowledged</span>
                   )}
                 </div>
-              </div>
-
-              <p className="text-sm text-slate-700">{alert.description}</p>
-
-              <div className="bg-slate-50 border border-slate-200 rounded p-3">
-                <div className="text-xs font-semibold text-slate-700 uppercase mb-1">
-                  Suggested Investigation Steps (Advisory)
+              }
+            >
+              <div className="space-y-4">
+                <div className="flex items-start gap-3">
+                  <span className="rounded-lg border border-cyan-400/20 bg-cyan-400/10 p-2 text-cyan-300">
+                    <Wrench className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <p className="text-xs text-slate-500">
+                      Created {new Date(alert.created_at).toLocaleString()}
+                    </p>
+                    <p className="mt-2 text-sm leading-6 text-slate-300">
+                      {alert.description}
+                    </p>
+                  </div>
                 </div>
-                <ul className="list-disc pl-4 space-y-1 text-xs text-slate-700">
-                  {alert.recommended_steps.map((step, i) => (
-                    <li key={i}>{step}</li>
-                  ))}
-                </ul>
-                <div className="mt-2 text-[11px] text-slate-500 italic">{alert.advisory_notice}</div>
+
+                <div className="rounded-lg border border-slate-800 bg-slate-950/40 p-4">
+                  <h4 className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
+                    Suggested investigation steps
+                  </h4>
+                  {alert.recommended_steps.length > 0 ? (
+                    <ol className="mt-3 list-decimal space-y-2 pl-5 text-xs leading-5 text-slate-300">
+                      {alert.recommended_steps.map((step, index) => (
+                        <li key={index}>{step}</li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p className="mt-3 text-xs text-slate-500">
+                      No investigation steps were returned.
+                    </p>
+                  )}
+                  <p className="mt-4 border-t border-slate-800 pt-3 text-[11px] leading-5 text-slate-500">
+                    {alert.advisory_notice}
+                  </p>
+                </div>
               </div>
-            </div>
+            </SectionCard>
           ))}
         </div>
       )}

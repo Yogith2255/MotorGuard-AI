@@ -1,28 +1,33 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Pause, Play, Radio, RotateCcw, Square } from "lucide-react";
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Pause, Play, RotateCcw, Square } from "lucide-react";
 import { apiClient } from "../services/apiClient";
 import type { EquipmentItem, HistoryPoint, ReplayStep } from "../types/api";
 import { StatusBadge } from "../components/StatusBadge";
+import { TrendChart } from "../components/TrendChart";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  MetricTile,
+  PageHeader,
+  SectionCard,
+} from "../components/ui";
+
+const ANOMALY_WARNING_THRESHOLD = 0;
+const ANOMALY_CRITICAL_THRESHOLD = 0.12;
 
 export const MonitoringPage: React.FC = () => {
   const [equipment, setEquipment] = useState<EquipmentItem[]>([]);
+  const [equipmentLoading, setEquipmentLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string>("IMS-2ND-B1");
   const [history, setHistory] = useState<HistoryPoint[]>([]);
-  const [historyAvailable, setHistoryAvailable] = useState<boolean>(false);
+  const [historyAvailable, setHistoryAvailable] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Replay state
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [replayStatus, setReplayStatus] = useState<string>("IDLE");
+  const [replayActionLoading, setReplayActionLoading] = useState(false);
   const [speedMs, setSpeedMs] = useState<number>(500);
   const [startIdx, setStartIdx] = useState<number>(600);
   const [replayPoints, setReplayPoints] = useState<ReplayStep[]>([]);
@@ -35,21 +40,26 @@ export const MonitoringPage: React.FC = () => {
       .then((rows) => {
         setEquipment(rows);
         if (rows.length > 0) {
-          setSelectedId((prev) => (rows.some((r) => r.id === prev) ? prev : rows[0].id));
+          setSelectedId((prev) => (rows.some((row) => row.id === prev) ? prev : rows[0].id));
         }
       })
-      .catch((e: Error) => setError(e.message));
+      .catch((e: Error) => setError(e.message))
+      .finally(() => setEquipmentLoading(false));
   }, []);
 
   useEffect(() => {
     if (!selectedId) return;
+    setHistoryLoading(true);
+    setHistoryAvailable(false);
+    setHistory([]);
     apiClient
       .getEquipmentHistory(selectedId, 250)
       .then((res) => {
         setHistory(res.points);
         setHistoryAvailable(res.available);
       })
-      .catch((e: Error) => setError(e.message));
+      .catch((e: Error) => setError(e.message))
+      .finally(() => setHistoryLoading(false));
   }, [selectedId]);
 
   useEffect(() => {
@@ -87,6 +97,7 @@ export const MonitoringPage: React.FC = () => {
 
   const handleStartReplay = async () => {
     setError(null);
+    setReplayActionLoading(true);
     try {
       const res = await apiClient.startReplay({
         equipment_id: "IMS-2ND-B1",
@@ -99,250 +110,345 @@ export const MonitoringPage: React.FC = () => {
       setReplayStatus("RUNNING");
     } catch (e) {
       setError((e as Error).message);
+    } finally {
+      setReplayActionLoading(false);
     }
   };
 
   const handlePause = async () => {
     if (!sessionId) return;
-    await apiClient.pauseReplay(sessionId);
-    setReplayStatus("PAUSED");
+    setError(null);
+    setReplayActionLoading(true);
+    try {
+      await apiClient.pauseReplay(sessionId);
+      setReplayStatus("PAUSED");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setReplayActionLoading(false);
+    }
   };
 
   const handleResume = async () => {
     if (!sessionId) return;
-    await apiClient.resumeReplay(sessionId);
-    setReplayStatus("RUNNING");
+    setError(null);
+    setReplayActionLoading(true);
+    try {
+      await apiClient.resumeReplay(sessionId);
+      setReplayStatus("RUNNING");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setReplayActionLoading(false);
+    }
   };
 
   const handleStop = async () => {
     if (!sessionId) return;
-    await apiClient.stopReplay(sessionId);
-    setReplayStatus("STOPPED");
+    setError(null);
+    setReplayActionLoading(true);
+    try {
+      await apiClient.stopReplay(sessionId);
+      setReplayStatus("STOPPED");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setReplayActionLoading(false);
+    }
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-semibold text-slate-900">Equipment Condition Monitoring</h2>
-          <p className="text-sm text-slate-600">
-            Chronological vibration features, degradation index, and simulated historical streaming.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <label className="text-xs font-medium text-slate-600">Asset:</label>
-          <select
-            value={selectedId}
-            onChange={(e) => setSelectedId(e.target.value)}
-            className="px-3 py-1.5 text-sm bg-white border border-slate-300 rounded text-slate-900"
-          >
-            {equipment.map((eq) => (
-              <option key={eq.id} value={eq.id}>
-                {eq.name} ({eq.id})
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {error && (
-        <div className="p-3 bg-red-50 border border-red-200 rounded text-sm text-red-800">{error}</div>
-      )}
-
-      {/* Historical Data Replay – Simulated Streaming */}
-      <div className="bg-white border border-slate-200 rounded-md p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-          <div className="flex items-center gap-2">
-            <Radio className="w-4 h-4 text-sky-600" />
-            <h3 className="text-sm font-semibold text-slate-900">
-              Historical Data Replay – Simulated Streaming
-            </h3>
-            <StatusBadge status={replayStatus} />
-          </div>
-          <span className="text-xs text-slate-500">
-            Replays recorded NASA IMS Test Set 2 snapshots through the live Isolation Forest pipeline.
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 text-xs">
-            <label className="text-slate-600">Start Snapshot:</label>
-            <input
-              type="number"
-              min={0}
-              max={950}
-              value={startIdx}
-              onChange={(e) => setStartIdx(Number(e.target.value))}
-              className="w-20 px-2 py-1 border border-slate-300 rounded text-slate-900"
-            />
-          </div>
-          <div className="flex items-center gap-2 text-xs">
-            <label className="text-slate-600">Interval:</label>
-            <select
-              value={speedMs}
-              onChange={(e) => setSpeedMs(Number(e.target.value))}
-              className="px-2 py-1 border border-slate-300 rounded text-slate-900"
-            >
-              <option value={250}>Fast (250 ms)</option>
-              <option value={500}>Normal (500 ms)</option>
-              <option value={1000}>Slow (1000 ms)</option>
-            </select>
-          </div>
-
-          <button
-            onClick={handleStartReplay}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-sky-600 text-white rounded hover:bg-sky-700"
-          >
-            <Play className="w-3.5 h-3.5" /> Start Replay
-          </button>
-
-          {replayStatus === "RUNNING" && (
-            <button
-              onClick={handlePause}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-amber-600 text-white rounded hover:bg-amber-700"
-            >
-              <Pause className="w-3.5 h-3.5" /> Pause
-            </button>
-          )}
-          {replayStatus === "PAUSED" && (
-            <button
-              onClick={handleResume}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-emerald-600 text-white rounded hover:bg-emerald-700"
-            >
-              <RotateCcw className="w-3.5 h-3.5" /> Resume
-            </button>
-          )}
-          {(replayStatus === "RUNNING" || replayStatus === "PAUSED") && (
-            <button
-              onClick={handleStop}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-slate-700 text-white rounded hover:bg-slate-800"
-            >
-              <Square className="w-3.5 h-3.5" /> Stop
-            </button>
-          )}
-        </div>
-
-        {latestStep && (
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-slate-50 p-3 rounded border border-slate-200 text-xs">
+      <PageHeader
+        eyebrow="Monitoring"
+        title="Equipment Condition Monitoring"
+        description="Chronological vibration features, degradation index, and simulated historical streaming."
+        actions={
+          equipmentLoading ? (
+            <span className="text-xs text-slate-400">Loading assets...</span>
+          ) : equipment.length > 0 ? (
             <div>
-              <span className="text-slate-500">Snapshot</span>
-              <div className="font-semibold text-slate-900">
-                #{latestStep.current_index} ({latestStep.timestamp_str})
-              </div>
+              <label htmlFor="monitoring-asset" className="mb-1 block text-xs text-slate-400">
+                Asset
+              </label>
+              <select
+                id="monitoring-asset"
+                value={selectedId}
+                onChange={(e) => setSelectedId(e.target.value)}
+                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+              >
+                {equipment.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name} ({item.id})
+                  </option>
+                ))}
+              </select>
             </div>
-            <div>
-              <span className="text-slate-500">RMS Vibration</span>
-              <div className="font-semibold text-slate-900">{latestStep.rms}</div>
-            </div>
-            <div>
-              <span className="text-slate-500">Anomaly Score</span>
-              <div className="font-semibold text-slate-900">{latestStep.anomaly_score}</div>
-            </div>
-            <div>
-              <span className="text-slate-500">Relative Degradation (RDI)</span>
-              <div className="font-semibold text-slate-900">{latestStep.relative_degradation_index} / 100</div>
-            </div>
-            <div>
-              <span className="text-slate-500">Condition</span>
-              <div className="mt-0.5">
-                <StatusBadge status={latestStep.severity} />
-              </div>
-            </div>
-          </div>
-        )}
+          ) : null
+        }
+      />
 
-        {replayPoints.length > 0 && (
-          <div className="h-56">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={replayPoints}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="current_index" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} />
-                <Tooltip />
-                <Line
-                  type="monotone"
-                  dataKey="anomaly_score"
-                  name="Anomaly Score"
-                  stroke="#dc2626"
-                  dot={false}
-                  strokeWidth={2}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="rms"
-                  name="RMS"
-                  stroke="#0284c7"
-                  dot={false}
-                  strokeWidth={2}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        )}
-      </div>
+      {error && <ErrorState error={error} label="Monitoring request failed" />}
 
-      {/* Historical Trends */}
-      {historyAvailable ? (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white border border-slate-200 rounded-md p-5">
-            <h3 className="text-sm font-semibold text-slate-900 mb-3">
-              Chronological Vibration RMS & Kurtosis
-            </h3>
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={history}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="snapshot_index" tick={{ fontSize: 11 }} />
-                  <YAxis yAxisId="left" tick={{ fontSize: 11 }} />
-                  <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 11 }} />
-                  <Tooltip />
-                  <Line yAxisId="left" type="monotone" dataKey="rms" name="RMS" stroke="#0284c7" dot={false} strokeWidth={2} />
-                  <Line yAxisId="right" type="monotone" dataKey="kurtosis" name="Kurtosis" stroke="#d97706" dot={false} strokeWidth={1.5} />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          <div className="bg-white border border-slate-200 rounded-md p-5">
-            <h3 className="text-sm font-semibold text-slate-900 mb-3">
-              Relative Degradation Index (0-100) & Anomaly Score
-            </h3>
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={history}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="snapshot_index" tick={{ fontSize: 11 }} />
-                  <YAxis yAxisId="left" domain={[0, 100]} tick={{ fontSize: 11 }} />
-                  <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 11 }} />
-                  <Tooltip />
-                  <Line
-                    yAxisId="left"
-                    type="monotone"
-                    dataKey="relative_degradation_index"
-                    name="RDI (0-100)"
-                    stroke="#0d9488"
-                    dot={false}
-                    strokeWidth={2}
-                  />
-                  <Line
-                    yAxisId="right"
-                    type="monotone"
-                    dataKey="anomaly_score"
-                    name="Anomaly Score"
-                    stroke="#dc2626"
-                    dot={false}
-                    strokeWidth={1.5}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        </div>
+      {equipmentLoading ? (
+        <LoadingState label="Loading monitored assets..." />
+      ) : equipment.length === 0 ? (
+        <EmptyState
+          title="No monitored assets"
+          description="The equipment API returned no assets for monitoring."
+        />
       ) : (
-        <div className="bg-white border border-slate-200 rounded-md p-5 text-sm text-slate-600">
-          Chronological run-to-failure trend data is not available for the selected asset (or IMS dataset is still processing).
-        </div>
+        <>
+          <SectionCard
+            title="Historical Data Replay"
+            description="Simulated streaming through the live Isolation Forest pipeline"
+            actions={<StatusBadge status={replayStatus} />}
+          >
+            <div className="space-y-5">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <label
+                    htmlFor="start-snapshot"
+                    className="mb-1.5 block text-xs font-medium text-slate-300"
+                  >
+                    Start snapshot
+                  </label>
+                  <input
+                    id="start-snapshot"
+                    type="number"
+                    min={0}
+                    max={950}
+                    value={startIdx}
+                    onChange={(e) => setStartIdx(Number(e.target.value))}
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="replay-speed"
+                    className="mb-1.5 block text-xs font-medium text-slate-300"
+                  >
+                    Interval
+                  </label>
+                  <select
+                    id="replay-speed"
+                    value={speedMs}
+                    onChange={(e) => setSpeedMs(Number(e.target.value))}
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+                  >
+                    <option value={250}>Fast (250 ms)</option>
+                    <option value={500}>Normal (500 ms)</option>
+                    <option value={1000}>Slow (1000 ms)</option>
+                  </select>
+                </div>
+                <div className="flex items-end">
+                  <button
+                    type="button"
+                    onClick={handleStartReplay}
+                    disabled={replayActionLoading}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-cyan-400 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-cyan-300 disabled:opacity-50"
+                  >
+                    <Play className="h-4 w-4" />
+                    Start replay
+                  </button>
+                </div>
+                <div className="flex items-end gap-2">
+                  {replayStatus === "RUNNING" && (
+                    <button
+                      type="button"
+                      onClick={handlePause}
+                      disabled={replayActionLoading}
+                      className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm font-medium text-amber-300 disabled:opacity-50"
+                    >
+                      <Pause className="h-4 w-4" />
+                      Pause
+                    </button>
+                  )}
+                  {replayStatus === "PAUSED" && (
+                    <button
+                      type="button"
+                      onClick={handleResume}
+                      disabled={replayActionLoading}
+                      className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-cyan-400/40 bg-cyan-400/10 px-3 py-2 text-sm font-medium text-cyan-300 disabled:opacity-50"
+                    >
+                      <RotateCcw className="h-4 w-4" />
+                      Resume
+                    </button>
+                  )}
+                  {(replayStatus === "RUNNING" || replayStatus === "PAUSED") && (
+                    <button
+                      type="button"
+                      onClick={handleStop}
+                      disabled={replayActionLoading}
+                      className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm font-medium text-slate-300 disabled:opacity-50"
+                    >
+                      <Square className="h-4 w-4" />
+                      Stop
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {latestStep ? (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                  <MetricTile
+                    label="Snapshot"
+                    value={`#${latestStep.current_index}`}
+                    detail={latestStep.timestamp_str}
+                  />
+                  <MetricTile
+                    label="RMS vibration"
+                    value={latestStep.rms}
+                    detail="Raw signal units"
+                  />
+                  <MetricTile
+                    label="Anomaly score"
+                    value={latestStep.anomaly_score}
+                  />
+                  <MetricTile
+                    label="RDI"
+                    value={`${latestStep.relative_degradation_index} / 100`}
+                  />
+                  <MetricTile
+                    label="Condition"
+                    value={<StatusBadge status={latestStep.severity} />}
+                  />
+                </div>
+              ) : (
+                <EmptyState
+                  title="Replay has not produced a snapshot"
+                  description="Start a replay to stream recorded NASA IMS snapshots."
+                />
+              )}
+
+              {replayPoints.length > 0 ? (
+                <TrendChart
+                  data={replayPoints}
+                  xKey="current_index"
+                  xLabel="Snapshot index"
+                  leftLabel="RMS vibration (raw units)"
+                  rightLabel="Anomaly score"
+                  series={[
+                    {
+                      key: "rms",
+                      name: "RMS vibration",
+                      color: "#22d3ee",
+                      yAxisId: "left",
+                    },
+                    {
+                      key: "anomaly_score",
+                      name: "Anomaly score",
+                      color: "#f87171",
+                      yAxisId: "right",
+                    },
+                  ]}
+                  thresholds={[
+                    {
+                      yAxisId: "right",
+                      value: ANOMALY_WARNING_THRESHOLD,
+                      label: "Warning boundary",
+                      color: "#fbbf24",
+                    },
+                    {
+                      yAxisId: "right",
+                      value: ANOMALY_CRITICAL_THRESHOLD,
+                      label: "Critical 0.12",
+                      color: "#f87171",
+                    },
+                  ]}
+                  height="h-64"
+                />
+              ) : (
+                <EmptyState
+                  title="No replay trend samples"
+                  description="Replay chart samples will appear as snapshots are processed."
+                />
+              )}
+            </div>
+          </SectionCard>
+
+          {historyLoading ? (
+            <LoadingState label="Loading historical trend data..." />
+          ) : historyAvailable && history.length > 0 ? (
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+              <SectionCard
+                title="Vibration RMS & Kurtosis"
+                description="Chronological feature trend"
+              >
+                <TrendChart
+                  data={history}
+                  xKey="snapshot_index"
+                  xLabel="Snapshot index"
+                  leftLabel="RMS vibration (raw units)"
+                  rightLabel="Kurtosis (dimensionless)"
+                  series={[
+                    {
+                      key: "rms",
+                      name: "RMS vibration",
+                      color: "#22d3ee",
+                      yAxisId: "left",
+                    },
+                    {
+                      key: "kurtosis",
+                      name: "Kurtosis",
+                      color: "#fbbf24",
+                      yAxisId: "right",
+                    },
+                  ]}
+                />
+              </SectionCard>
+
+              <SectionCard
+                title="Degradation & Anomaly Trend"
+                description="RDI and Isolation Forest anomaly score"
+              >
+                <TrendChart
+                  data={history}
+                  xKey="snapshot_index"
+                  xLabel="Snapshot index"
+                  leftLabel="RDI (0-100)"
+                  rightLabel="Anomaly score"
+                  leftDomain={[0, 100]}
+                  series={[
+                    {
+                      key: "relative_degradation_index",
+                      name: "RDI",
+                      color: "#22d3ee",
+                      yAxisId: "left",
+                    },
+                    {
+                      key: "anomaly_score",
+                      name: "Anomaly score",
+                      color: "#f87171",
+                      yAxisId: "right",
+                    },
+                  ]}
+                  thresholds={[
+                    {
+                      yAxisId: "right",
+                      value: ANOMALY_WARNING_THRESHOLD,
+                      label: "Warning boundary",
+                      color: "#fbbf24",
+                    },
+                    {
+                      yAxisId: "right",
+                      value: ANOMALY_CRITICAL_THRESHOLD,
+                      label: "Critical 0.12",
+                      color: "#f87171",
+                    },
+                  ]}
+                />
+              </SectionCard>
+            </div>
+          ) : (
+            <SectionCard title="Historical trend data">
+              <EmptyState
+                title="Historical trend data unavailable"
+                description="The selected asset has no available chronological trend data."
+              />
+            </SectionCard>
+          )}
+        </>
       )}
     </div>
   );
