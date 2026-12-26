@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import pytest
 from fastapi.testclient import TestClient
 
+from backend.app.core.config import settings
 from backend.app.main import app
 
 
@@ -32,6 +34,9 @@ def test_api_health_and_metadata_endpoints() -> None:
 
 
 def test_fault_prediction_and_alerts_flow() -> None:
+    if not (settings.data_raw_dir / "cwru" / "105.mat").exists():
+        pytest.skip("CWRU dataset file 105.mat is not available")
+
     with TestClient(app) as client:
         health = client.get("/api/health").json()
         if not health["cwru_model_loaded"]:
@@ -55,6 +60,9 @@ def test_fault_prediction_and_alerts_flow() -> None:
 
 
 def test_historical_replay_lifecycle() -> None:
+    if not (settings.data_processed_dir / "ims_2nd_test_features.csv").exists():
+        pytest.skip("IMS processed dataset is not available")
+
     with TestClient(app) as client:
         health = client.get("/api/health").json()
         if not health["ims_model_loaded"]:

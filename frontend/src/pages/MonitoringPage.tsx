@@ -49,6 +49,7 @@ export const MonitoringPage: React.FC = () => {
 
   useEffect(() => {
     if (!selectedId) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setHistoryLoading(true);
     setHistoryAvailable(false);
     setHistory([]);
