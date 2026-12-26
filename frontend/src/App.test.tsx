@@ -29,13 +29,14 @@ describe("MotorGuard AI App", () => {
   it("renders navigation sidebar and title", async () => {
     render(<App />);
     expect(screen.getByText("MotorGuard AI")).toBeInTheDocument();
-    expect(screen.getByText("Dashboard Overview")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Dashboard Overview" })).toBeInTheDocument();
     expect(screen.getByText("Equipment Monitoring")).toBeInTheDocument();
     expect(screen.getByText("AI Predictions")).toBeInTheDocument();
     expect(screen.getByText("Model Intelligence")).toBeInTheDocument();
     expect(screen.getByText("Maintenance Center")).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByText("Connected")).toBeInTheDocument();
+      expect(screen.getByText("No recent alerts")).toBeInTheDocument();
     });
   });
 });
