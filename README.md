@@ -1,92 +1,186 @@
-# MotorGuard AI — Industrial Equipment Predictive Maintenance and Intelligence Platform
+# MotorGuard AI
 
-An independent student AI/ML engineering project demonstrating vibration signal analysis, unsupervised anomaly detection, bearing fault classification, chronological degradation monitoring, explainable AI (SHAP), and simulated historical data streaming.
+**Predictive maintenance for rotating machinery using vibration signals, machine learning and explainable AI.**
 
-> **Disclaimer**: This is an independent student project developed for technical demonstration. It is a software-only simulation using public laboratory bearing datasets and is not an official KLVIN Technology Labs product or a production-certified industrial system.
 
-## 1. Problem Statement & Solution
+> **Disclaimer:** This is an independent student project built for technical demonstration. It is a software-only simulation using public laboratory bearing datasets. It is not an official KLVIN Technology Labs product or a production-certified industrial system.
 
-Unexpected rotating-machinery bearing failures cause costly unplanned downtime. **MotorGuard AI** ingests recorded industrial accelerometer signals, extracts 15 time- and frequency-domain vibration features (RMS, kurtosis, crest factor, Welch PSD dominant frequency, spectral band energy), and runs two dataset-specific ML pipelines:
-- **Unsupervised Anomaly Detection & Degradation Tracking** (NASA IMS Bearing Dataset)
-- **Supervised Bearing Fault Classification with SHAP Explainability** (CWRU Bearing Dataset)
+## Overview
 
-## 2. Main Capabilities
+Unexpected bearing failures cause costly unplanned downtime. MotorGuard AI processes recorded accelerometer signals, extracts 15 time- and frequency-domain features, and runs two separate ML pipelines:
 
-- Automated official dataset download and validation (`data/raw/` kept immutable).
-- Reusable signal preprocessing (`.mat` and IMS ASCII loaders, NaN interpolation, anti-aliased 48 kHz → 12 kHz downsampling, 2,048-sample windowing).
-- Isolation Forest anomaly detection with baseline z-score shift explanations.
-- Cross-load bearing fault classification (`RandomForest`, `XGBoost`, `SVM_RBF`) with strict recording-level splitting and SHAP feature contributions.
-- Chronological Relative Degradation Index (RDI) trend tracking.
-- **Historical Data Replay – Simulated Streaming** invoking real ML inference and generating advisory maintenance alerts in SQLite.
-- React + TypeScript + Recharts dashboard with 5 operational views.
+| Pipeline | Dataset | Method |
+|---|---|---|
+| Fault classification | CWRU Bearing | Random Forest with SHAP explanations |
+| Anomaly detection | NASA IMS Bearing | Isolation Forest with baseline z-score explanations |
+| Degradation tracking | NASA IMS Bearing | Relative Degradation Index (RDI) |
 
-## 3. Architecture
+## Features
 
-See [docs/architecture.md](docs/architecture.md) for the full system diagram.
-- **Backend**: Python 3.12, FastAPI, Pydantic v2, SQLAlchemy, SQLite (`motorguard.db`).
-- **ML Stack**: NumPy, Pandas, SciPy, Scikit-learn, XGBoost, SHAP, Joblib.
-- **Frontend**: React, Vite, TypeScript, Tailwind CSS, Recharts, Lucide Icons.
+- **Dashboard Overview:** asset status, dataset status and recent predictions
+- **Equipment Monitoring:** RMS, kurtosis and RDI trends, plus historical data replay as simulated streaming
+- **AI Predictions:** fault classification and anomaly scoring with explanations
+- **Model Intelligence:** model comparison, confusion matrix and feature importance
+- **Maintenance Center:** advisory alerts with acknowledgement
 
-## 4. Dataset Sources & Acquisition
+## Architecture
 
-- **NASA IMS Bearing Dataset**: https://data.nasa.gov/dataset/ims-bearings (`2nd_test`, 984 snapshots at 20,480 Hz).
-- **CWRU Bearing Data Center**: https://engineering.case.edu/bearingdatacenter/download-data-file (40 `.mat` recordings across Normal, Inner Race, Ball, and Outer Race @6:00 at 0–3 HP).
-
-Raw datasets are excluded from Git. Download and train locally via:
-```powershell
-.\.venv\Scripts\python.exe -m backend.scripts.download_datasets
-.\.venv\Scripts\python.exe -m backend.scripts.train_models
+```mermaid
+flowchart TD
+    A[NASA IMS and CWRU datasets] --> B[Preprocessing and feature extraction]
+    B --> C[Fault classifier and SHAP]
+    B --> D[Anomaly detector]
+    B --> E[Degradation analyzer]
+    C --> F[FastAPI backend and SQLite]
+    D --> F
+    E --> F
+    F --> G[React dashboard]
 ```
 
-## 5. Windows 11 Installation & Execution
+**Tech stack**
+- **Backend:** FastAPI, Pydantic, SQLAlchemy, SQLite
+- **ML:** NumPy, Pandas, SciPy, scikit-learn, XGBoost, SHAP
+- **Frontend:** React, TypeScript, Vite, Tailwind CSS, Recharts
+
+## Getting Started
+
+### Prerequisites
+
+- Python 3.12
+- Node.js 22
+- Git
+- At least 5 GB of free disk space for the datasets
+
+### Quick start (Windows)
 
 ```powershell
-# 1. Automated setup (creates .venv, installs Python & Node deps, initializes SQLite)
+git clone https://github.com/Yogith2255/MotorGuard-AI.git
+cd MotorGuard-AI
+
+# Creates .venv, installs dependencies and initializes the database
 .\setup.ps1
 
-# 2. Download datasets & train models (if not already present)
+# Download the datasets and train the models
 .\.venv\Scripts\python.exe -m backend.scripts.download_datasets
 .\.venv\Scripts\python.exe -m backend.scripts.train_models
 
-# 3. Launch Backend (http://127.0.0.1:8000) and Frontend (http://localhost:5173)
+# Start the backend and frontend
 .\run.ps1
 ```
 
-Manual startup:
+| Service | URL |
+|---|---|
+| Dashboard | http://localhost:5173 |
+| API documentation | http://127.0.0.1:8000/docs |
+
+### Manual start
+
+Run these from the project root, in two terminals.
+
 ```powershell
-# Terminal 1 (Backend)
+# Terminal 1: backend
 .\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
 
-# Terminal 2 (Frontend)
+# Terminal 2: frontend
 cd frontend
 npm run dev
 ```
 
-## 6. Model Evaluation Results
+## Datasets
 
-- **CWRU Fault Classification** (held-out 3 HP load, 10 recordings / 591 windows, 0 recording overlap):
-  - **RandomForest (Selected)**: `91.71%` Accuracy, `0.9294` Macro F1
-  - **XGBoost**: `90.36%` Accuracy, `0.9161` Macro F1
-  - **SVM (RBF)**: `85.45%` Accuracy, `0.8764` Macro F1
-- **NASA IMS `2nd_test` Anomaly & Degradation**:
-  - Isolation Forest baseline mean score: `-0.1301` → final 10% mean score: `+0.1377`
-  - RDI escalated from `5.69` (baseline) to `100.0` (`5.37x` RMS growth), crossing Warning at snapshot `#537` and Critical at `#578`.
+| Dataset | Used data | Source |
+|---|---|---|
+| NASA IMS Bearing | `2nd_test`, 984 snapshots at 20,480 Hz | [data.nasa.gov](https://data.nasa.gov/dataset/ims-bearings) |
+| CWRU Bearing | 40 recordings, 4 classes, 0–3 HP | [Case Western Reserve University](https://engineering.case.edu/bearingdatacenter/download-data-file) |
 
-See [docs/model-evaluation.md](docs/model-evaluation.md) and [docs/ml-methodology.md](docs/ml-methodology.md) for details.
+Raw datasets are not stored in Git. The download script saves them to `data/raw/`.
 
-## 7. API Endpoints
+## Results
 
-- `GET /api/health` — API, SQLite, and ML model readiness
-- `GET /api/dashboard/summary` — Operational summary
-- `GET /api/datasets` — Dataset metadata and CWRU recording catalog
-- `GET /api/equipment` & `GET /api/equipment/{id}/history` — Monitored assets and chronological trends
-- `POST /api/predictions/anomaly` & `POST /api/predictions/fault` — Real-time ML inference + explanations
-- `GET /api/models/metrics` — Evaluation metrics, confusion matrix, SHAP importance
-- `GET /api/alerts` & `POST /api/alerts/{id}/acknowledge` — Advisory maintenance alerts
-- `POST /api/replay/start`, `GET /api/replay/{id}/next`, `POST /api/replay/{id}/pause|resume|stop` — Historical Data Replay
+### Fault classification (CWRU)
 
-## 8. Known Limitations & Future Improvements
+Evaluated on the held-out 3 HP load (10 recordings, 591 windows) with no recording shared between training and testing.
 
-- Laboratory bearing datasets (CWRU, IMS) operate under controlled loads and seeded/accelerated faults; industrial deployment requires domain adaptation and site-specific baselines.
-- Remaining Useful Life (RUL) is intentionally omitted because a single run-to-failure trajectory does not support validated RUL error bounds.
-- Future improvements: multi-unit RUL modeling once multiple run-to-failure trajectories are available, envelope spectrum (hilbert) demodulation features, and live OPC-UA / MQTT ingestion adapters.
+| Model | Accuracy | Macro F1 |
+|---|---|---|
+| **Random Forest (selected)** | **91.71%** | **0.9294** |
+| XGBoost | 90.36% | 0.9161 |
+| SVM (RBF) | 85.45% | 0.8764 |
+
+The main weakness of the selected model is Outer Race faults: recall is 72%, with the missed windows classified as Ball faults.
+
+### Anomaly detection and degradation (IMS `2nd_test`)
+
+- Mean anomaly score rose from -0.1301 (baseline) to +0.1377 (final 10%).
+- RMS grew 5.37 times over the run.
+- RDI crossed the Warning level at snapshot 537 and Critical at snapshot 578.
+
+The IMS data has no per-snapshot anomaly labels, so anomaly detection has no accuracy score. RDI is a relative trend index, not a failure probability.
+
+## API Endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/health` | API, database and model status |
+| GET | `/api/dashboard/summary` | Operational summary |
+| GET | `/api/datasets` | Dataset details and CWRU catalog |
+| GET | `/api/equipment` | List assets |
+| GET | `/api/equipment/{id}` | Asset details |
+| GET | `/api/equipment/{id}/history` | Chronological trends |
+| POST | `/api/predictions/fault` | Classify a bearing fault |
+| POST | `/api/predictions/anomaly` | Score an anomaly |
+| GET | `/api/predictions/recent` | Recent predictions |
+| GET | `/api/models/metrics` | Evaluation metrics |
+| GET | `/api/alerts` | List alerts |
+| POST | `/api/alerts/{id}/acknowledge` | Acknowledge an alert |
+| POST | `/api/replay/start` | Start a replay |
+| GET | `/api/replay/{id}/next` | Get the next replay step |
+| POST | `/api/replay/{id}/pause`, `resume`, `stop` | Control a replay |
+
+## Testing
+
+```powershell
+# Backend (from the project root)
+.\.venv\Scripts\python.exe -m pytest backend/tests -v
+
+# Frontend
+cd frontend
+npm test
+npm run lint
+npm run build
+```
+
+## Project Structure
+
+```text
+MotorGuard-AI/
+├── backend/
+│   ├── app/          # API, database, services
+│   ├── ml/           # Preprocessing, features, models
+│   ├── scripts/      # Dataset download and training
+│   └── tests/
+├── frontend/         # React dashboard
+├── artifacts/        # Trained models and reports
+├── docs/             # Detailed documentation
+├── setup.ps1
+└── run.ps1
+```
+
+## Limitations
+
+- The datasets come from controlled laboratory tests. Industrial use would need site-specific baselines and domain adaptation.
+- Remaining Useful Life is not estimated, because one run-to-failure sequence cannot support validated error bounds.
+
+## Future Work
+
+- Remaining Useful Life modelling with multiple run-to-failure sequences
+- Envelope spectrum (Hilbert) features
+- Live data ingestion through OPC-UA or MQTT
+
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- [Datasets](docs/datasets.md)
+- [ML methodology](docs/ml-methodology.md)
+- [Model evaluation](docs/model-evaluation.md)
+- [Demonstration guide](docs/demonstration-guide.md)
